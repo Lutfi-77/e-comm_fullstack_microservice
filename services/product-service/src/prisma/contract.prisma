@@ -1,0 +1,120 @@
+// use prisma-8
+
+// model User {
+//   id        Int                @id @default(autoincrement())
+//   email     String             @unique
+//   username  String?
+//   name      String?
+//   posts     Post[]
+//   createdAt DateTime           @default(now()) @onCreate(now())
+//   updatedAt temporal.UpdatedAt
+// }
+
+// model Post {
+//   id        Int                @id @default(autoincrement())
+//   title     String
+//   content   String?
+//   author    User               @relation(fields: [authorId], references: [id])
+//   authorId  Int
+//   createdAt DateTime           @default(now()) @onCreate(now())
+//   updatedAt temporal.UpdatedAt
+// }
+enum ProductStatus {
+  ACTIVE
+  INACTIVE
+  DRAFT
+  ARCHIVED
+}
+
+model Category {
+  id          String    @id @onCreate(uuid())
+  name        String    @unique
+  slug        String    @unique
+  icon        String?
+  description String?
+  products    Product[]
+
+  @@map("categories")
+}
+
+model Product {
+  id                String                  @id @onCreate(uuid())
+  storeId           String                  @map("store_id")
+  categoryId        String                  @map("category_id")
+  name              String
+  slug              String                  @unique
+  description       String
+  price             Decimal(precision: 12, scale: 2)
+  stock             Int                     @default(0)
+  sku               String?                 @unique
+  lowStockThreshold Int                     @default(10) @map("low_stock_threshold")
+  ratingCache       Decimal(precision: 2, scale: 1)  @default(0.0) @map("rating_cache")
+  totalReviews      Int                     @default(0) @map("total_reviews")
+  status            ProductStatus           @default(ACTIVE)
+  createdAt         DateTime                @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt         temporal.UpdatedAt      @map("updated_at")
+  images            ProductImage[]
+  reviews           ProductReview[]
+  flashSales        FlashSale[]
+  category          Category                @relation(fields: [categoryId], references: [id])
+
+  @@index([storeId])
+  @@index([categoryId])
+  @@index([status])
+  @@map("products")
+}
+
+model ProductImage {
+  id        String  @id @onCreate(uuid())
+  productId String  @map("product_id")
+  imageUrl  String  @map("image_url")
+  isPrimary Boolean @default(false) @map("is_primary")
+  sortOrder Int     @default(0) @map("sort_order")
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@map("product_images")
+}
+
+model ProductReview {
+  id              String             @id @onCreate(uuid())
+  productId       String             @map("product_id")
+  userId          String             @map("user_id")
+  orderId         String?            @map("order_id")
+  rating          Int                @default(5)
+  comment         String
+  sellerReply     String?            @map("seller_reply")
+  sellerRepliedAt DateTime?          @map("seller_replied_at")
+  createdAt       DateTime           @default(now()) @onCreate(now()) @map("created_at")
+  updatedAt       temporal.UpdatedAt @map("updated_at")
+  product         Product            @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@index([userId])
+  @@map("product_reviews")
+}
+
+model Banner {
+  id        String   @id @onCreate(uuid())
+  title     String
+  imageUrl  String   @map("image_url")
+  linkUrl   String?  @map("link_url")
+  isActive  Boolean  @default(true) @map("is_active")
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @onCreate(now()) @map("created_at")
+
+  @@map("banners")
+}
+
+model FlashSale {
+  id            String                  @id @onCreate(uuid())
+  productId     String                  @map("product_id")
+  discountPrice Decimal(precision: 12, scale: 2) @map("discount_price")
+  startTime     DateTime                @map("start_time")
+  endTime       DateTime                @map("end_time")
+  isActive      Boolean                 @default(true) @map("is_active")
+  product       Product                 @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@map("flash_sales")
+}

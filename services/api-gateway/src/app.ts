@@ -17,6 +17,7 @@ app.use(
       'http://localhost:5173',
       'http://localhost:5000',
       'http://localhost:5001',
+      'http://localhost:5002',
     ],
     credentials: true,
   }),
@@ -53,6 +54,14 @@ app.use(
   ['/api/v1/auth', '/api/v1/users', '/api/v1/stores'],
   createProxyMiddleware({
     target: config.services.user,
+    changeOrigin: true,
+  }),
+);
+
+app.use(
+  '/api/v1/products',
+  createProxyMiddleware({
+    target: config.services.product,
     changeOrigin: true,
   }),
 );
